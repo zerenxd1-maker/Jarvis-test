@@ -1,0 +1,139 @@
+workflows:
+  jarvis-android:
+    name: JARVIS Android - Debug and Release APK
+    max_build_duration: 60
+    instance_type: linux_x2
+
+    environment:
+      java: 17
+      vars:
+        PACKAGE_NAME: "com.example.jarvis"
+        VOSK_MODEL_NAME: "vosk-model-small-en-in-0.4"
+        VOSK_MODEL_URL: "https://alphacephei.com/vosk/models/vosk-model-small-en-in-0.4.zip"
+
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+        - $HOME/.android
+
+    scripts:
+      - name: Check project and prepare Gradle
+        script: |
+          set -euo pipefail
+
+          if [ ! -f "gradlew" ] || [ ! -f "settings.gradle.kts" ] || [ ! -f "app/build.gradle.kts" ]; then
+            echo "ERROR: Android Gradle project files are missing."
+            echo "Expected gradlew, settings.gradle.kts and app/build.gradle.kts at repository root."
+            exit 1
+          fi
+
+          chmod +x ./gradlew
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+          java -version
+          ./gradlew --version
+
+      - name: Install Android SDK 34 and 35
+        script: |
+          set -euo pipefail
+          command -v sdkmanager
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager \
+            "platforms;android-34" \
+            "platforms;android-35" \
+            "build-tools;34.0.0" \
+            "build-tools;35.0.0"
+
+      - name: Download Vosk Indian English offline model
+        script: |
+          set -euo pipefail
+
+          ASSETS_DIR="app/src/main/assets"
+          MODEL_DIR="$ASSETS_DIR/$VOSK_MODEL_NAME"
+          ZIP_FILE="$CM_BUILD_DIR/vosk-model.zip"
+          TMP_DIR="$CM_BUILD_DIR/vosk-model-extract"
+
+          mkdir -p "$ASSETS_DIR"
+
+          if [ -f "$MODEL_DIR/conf/model.conf" ]; then
+            echo "Vosk model already exists; skipping download."
+          else
+            rm -rf "$TMP_DIR" "$MODEL_DIR"
+            mkdir -p "$TMP_DIR"
+
+            curl --fail --location --retry 4 --retry-delay 2 \
+              "$VOSK_MODEL_URL" -o "$ZIP_FILE"
+
+            # Verify the official model archive before extracting it.
+            echo "20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7  $ZIP_FILE" \
+              | sha256sum --check -
+
+            unzip -q "$ZIP_FILE" -d "$TMP_DIR"
+
+            if [ ! -f "$TMP_DIR/$VOSK_MODEL_NAME/conf/model.conf" ]; then
+              echo "ERROR: Vosk model archive did not contain the expected model files."
+              exit 1
+            fi
+
+            mv "$TMP_DIR/$VOSK_MODEL_NAME" "$MODEL_DIR"
+            rm -rf "$TMP_DIR" "$ZIP_FILE"
+          fi
+
+      - name: Generate temporary release signing key
+        script: |
+          set -euo pipefail
+
+          # For repeatable app updates, configure a persistent keystore in
+          # Codemagic Android signing settings instead of generating a new key.
+          STORE_PASS="${JARVIS_KEYSTORE_PASSWORD:-$(openssl rand -hex 24)}"
+          KEY_PASS="${JARVIS_KEY_PASSWORD:-$STORE_PASS}"
+          KEYSTORE="$CM_BUILD_DIR/jarvis-release.jks"
+          PROPERTIES="$CM_BUILD_DIR/release-signing.properties"
+
+          keytool -genkeypair -v \
+            -keystore "$KEYSTORE" \
+            -storetype JKS \
+            -alias jarvis \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -dname "CN=JARVIS,O=Personal Assistant,C=IN"
+
+          {
+            printf 'storeFile=%s\n' "$KEYSTORE"
+            printf 'storePassword=%s\n' "$STORE_PASS"
+            printf 'keyAlias=jarvis\n'
+            printf 'keyPassword=%s\n' "$KEY_PASS"
+          } > "$PROPERTIES"
+
+
+      - name: Build debug APK
+        script: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace --build-cache assembleDebug
+
+      - name: Build signed release APK
+        script: |
+          set -euo pipefail
+
+          # app/build.gradle.kts must load this file from rootProject.file(...)
+          # and assign signingConfig to the release build type.
+          if [ "$CM_BUILD_DIR/release-signing.properties" != "$PWD/release-signing.properties" ]; then
+            cp "$CM_BUILD_DIR/release-signing.properties" "$PWD/release-signing.properties"
+          fi
+
+          ./gradlew --no-daemon --stacktrace --build-cache assembleRelease
+
+      - name: Verify APK artifacts
+        script: |
+          set -euo pipefail
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/release/app-release.apk
+          ls -lh app/build/outputs/apk/debug/*.apk
+          ls -lh app/build/outputs/apk/release/*.apk
+
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+      - app/build/outputs/apk/release/*.apk
