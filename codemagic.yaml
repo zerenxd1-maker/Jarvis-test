@@ -1,0 +1,44 @@
+workflows:
+  jarvis-android:
+    name: J.A.R.V.I.S. Native Android APK
+    max_build_duration: 120
+    instance_type: mac_mini_m2
+
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+
+    scripts:
+      - name: Check native Android project files
+        script: |
+          set -e
+          echo "Checking native Android Gradle project..."
+          test -f gradlew || { echo "ERROR: gradlew is missing from the repository root."; exit 1; }
+          test -f settings.gradle -o -f settings.gradle.kts || {
+            echo "ERROR: settings.gradle or settings.gradle.kts is missing from the repository root."
+            exit 1
+          }
+          test -f app/build.gradle -o -f app/build.gradle.kts || {
+            echo "ERROR: app/build.gradle or app/build.gradle.kts is missing."
+            exit 1
+          }
+
+      - name: Configure Android SDK and Gradle wrapper
+        script: |
+          set -e
+          chmod +x ./gradlew
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/local.properties"
+          java -version
+          ./gradlew --version
+
+      - name: Build debug APK
+        script: |
+          set -e
+          ./gradlew --no-daemon clean assembleDebug
+
+    artifacts:
+      - app/build/outputs/apk/debug/*.apk
+      - app/build/outputs/apk/**/*.apk
+      - "**/build/outputs/**/*.apk"
+      - "**/build/reports/**"
