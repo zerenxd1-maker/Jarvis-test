@@ -1,0 +1,10 @@
+{
+  "provider": "configure-your-tts-provider",
+  "voice_id": "f1abxvIEijusskcPWE5x",
+  "display_name": "ARYA Male Voice",
+  "languages": ["hi-IN", "en-IN"],
+  "style": "calm_clear_futuristic",
+  "api_key_location": "secure_backend_environment_variable",
+  "endpoint": "https://YOUR_BACKEND_DOMAIN/tts",
+  "note": "Voice ID is a provider-specific identifier. Confirm the provider and configure the endpoint on your secure backend. Never put API secrets in the APK."
+}
