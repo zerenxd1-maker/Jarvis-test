@@ -3,13 +3,11 @@ workflows:
 ‎    name: ARYA AI Android APK
 ‎    instance_type: mac_mini_m2
 ‎    max_build_duration: 60
-‎
 ‎    environment:
 ‎      java: 17
 ‎      vars:
 ‎        ANDROID_COMPILE_SDK: "35"
 ‎        ANDROID_BUILD_TOOLS: "35.0.0"
-‎
 ‎    scripts:
 ‎      - name: Check project files
 ‎        script: |
@@ -20,26 +18,22 @@ workflows:
 ‎          test -f app/build.gradle.kts
 ‎          test -f app/src/main/AndroidManifest.xml
 ‎          chmod +x gradlew
-‎
 ‎      - name: Clean AndroidManifest
 ‎        script: |
 ‎          set -e
 ‎          python3 -c "from pathlib import Path; p=Path('app/src/main/AndroidManifest.xml'); s=p.read_text(encoding='utf-8-sig'); p.write_text(s.replace(chr(8206), ''), encoding='utf-8')"
 ‎          python3 -c "import xml.etree.ElementTree as ET; ET.parse('app/src/main/AndroidManifest.xml')"
 ‎          echo "Manifest XML is valid"
-‎
 ‎      - name: Build debug APK
 ‎        script: |
 ‎          set -e
 ‎          ./gradlew --no-daemon --stacktrace clean assembleDebug
-‎
 ‎      - name: Verify APK
 ‎        script: |
 ‎          set -e
 ‎          APK="app/build/outputs/apk/debug/app-debug.apk"
 ‎          test -f "$APK"
 ‎          ls -lh "$APK"
-‎
 ‎    artifacts:
 ‎      - app/build/outputs/apk/debug/*.apk
 ‎      - app/build/reports/**/*
