@@ -1,40 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 ‎<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+‎    <uses-permission android:name="android.permission.INTERNET"/>
+‎    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+‎    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+‎    <uses-permission android:name="android.permission.CAMERA"/>
+‎    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+‎    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+‎    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE"/>
+‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA"/>
+‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+‎    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
 ‎
-‎    <!-- Internet -->
-‎    <uses-permission android:name="android.permission.INTERNET" />
-‎    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-‎
-‎    <!-- Microphone -->
-‎    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-‎
-‎    <!-- Camera -->
-‎    <uses-permission android:name="android.permission.CAMERA" />
-‎
-‎    <!-- Location -->
-‎    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-‎    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-‎
-‎    <!-- Notifications -->
-‎    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-‎
-‎    <!-- Foreground Services -->
-‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
-‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
-‎    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
-‎
-‎    <!-- Floating Overlay -->
-‎    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-‎
-‎    <!-- Hardware -->
-‎    <uses-feature
-‎        android:name="android.hardware.camera"
-‎        android:required="false" />
-‎
-‎    <uses-feature
-‎        android:name="android.hardware.microphone"
-‎        android:required="false" />
+‎    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+‎    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
 ‎
 ‎    <application
 ‎        android:allowBackup="true"
@@ -45,14 +25,11 @@
 ‎        <activity
 ‎            android:name=".MainActivity"
 ‎            android:exported="true">
-‎
 ‎            <intent-filter>
-‎                <action android:name="android.intent.action.MAIN" />
-‎                <category android:name="android.intent.category.LAUNCHER" />
+‎                <action android:name="android.intent.action.MAIN"/>
+‎                <category android:name="android.intent.category.LAUNCHER"/>
 ‎            </intent-filter>
-‎
 ‎        </activity>
 ‎
 ‎    </application>
-‎
-‎</manifest>‎
+‎</manifest>
